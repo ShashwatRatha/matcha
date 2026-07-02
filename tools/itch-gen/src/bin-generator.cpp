@@ -95,38 +95,26 @@ void generateBinFile() {
     uint16_t msgCount;
   } __attribute__((packed)) hdr;
 
-  tty << countPrompt;
-
-  int32_t numMsg = 0;
-  tty >> numMsg;
-
-  if (numMsg < 0) {
-    std::string num;
-    std::cin >> num;
-    numMsg = std::stoi(num);
-  }
-
-  if (numMsg > UINT16_MAX) {
-    std::cerr << "Entered message count exceeds 65535, cant accept\n";
-    tty.close();
-    return;
-  }
-
-  std::memcpy(hdr.sToken, "SESS123456", 10);
-  hdr.sCounter = __builtin_bswap64(1);
-  hdr.msgCount = __builtin_bswap16(static_cast<uint16_t>(numMsg));
-
-  std::cout.write(reinterpret_cast<const char*>(&hdr), sizeof(hdr));
-
   std::string line;
-  while (std::getline(std::cin, line)) {
-    Parser::ParsedOutput p;
-    if (!Parser::parse(line, p)) {
-      std::cerr << "Parse Error occurred in line: " << line << "\n";
-      continue;
-    }
 
-    generateData(p);
+  while(true) {
+    int32_t numMsg;
+    if (!(std::cin >> numMsg)) break;
+    std::memcpy(hdr.sToken, "SESS123456", 10);
+    hdr.sCounter = __builtin_bswap64(1);
+    hdr.msgCount = __builtin_bswap16(static_cast<uint16_t>(numMsg));
+
+    std::cout.write(reinterpret_cast<const char*>(&hdr), sizeof(hdr));
+
+    std::cin.ignore();
+    while (numMsg-- > 0 && std::getline(std::cin, line)) {
+      Parser::ParsedOutput p;
+      if (!Parser::parse(line, p)) {
+        std::cerr << "Parse Error occurred in line: " << line << "\n";
+        continue;
+      }
+      generateData(p);
+    }
   }
 
   tty << finishMsg;

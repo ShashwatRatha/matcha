@@ -18,15 +18,19 @@ OrderBook::OrderBook(uint32_t base)
       mBuys(Side::BUY, base),
       mIDtoOffsets(){};
 
+static bool log = true;
 static uint32_t tradeIdx = 0;
 
 static void logTrade(const TradeEvent& trade) {
-  std::cout << "Trade " << ++tradeIdx << ":\n"
-            << "Buy OrderId: " << trade.bidOrderID << "\n"
-            << "Ask OrderID: " << trade.askOrderID << "\n"
-            << "Price: " << trade.matchPrice << "\n"
-            << "Quantity: " << trade.matchQty << "\n\n";
+  if (log)
+    std::cout << "Trade " << ++tradeIdx << ":\n"
+              << "Buy OrderId: " << trade.bidOrderID << "\n"
+              << "Ask OrderID: " << trade.askOrderID << "\n"
+              << "Price: " << trade.matchPrice << "\n"
+              << "Quantity: " << trade.matchQty << "\n\n";
 }
+
+void OrderBook::logTrades(bool yes) { log = yes; }
 
 // struct to allow proper symbol resolution adhering to polymorphism
 template <typename... Ts>
