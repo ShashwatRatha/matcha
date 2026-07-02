@@ -1,6 +1,6 @@
-import random
+import random, argparse
 
-stocklocate = 13000
+stocklocate = 13_000
 timestamp = 34_200_000
 stock = "BSDK    "
 attr = "XHUX"
@@ -87,7 +87,41 @@ def generateCSV(basePrice: int = 1_000_000, slots: int = 20, filename: str = "te
                 break
 
 def main():
-    generateCSV()
+    parser = argparse.ArgumentParser(
+            description="Generate CSV-file for ITCH5.0 bin-generator"
+            )
+    parser.add_argument(
+            '--bp',
+            type=int,
+            default=1000000,
+            help='Base market price for normal distribution of prices'
+            )
+    parser.add_argument(
+            '--slots',
+            type=int,
+            default=20,
+            help='Standard deviation marker for price distribution'
+            )
+    parser.add_argument(
+            '--filename',
+            type=str,
+            default='examples/book.csv',
+            help='Filename for the output csv (mention directory path if needed)'
+            )
+    parser.add_argument(
+            '--num',
+            type=int,
+            default=1_000_000,
+            help='Number of messages to create'
+            )
+
+    args = parser.parse_args()
+    generateCSV(
+            basePrice=args.bp,
+            slots=args.slots,
+            filename=args.filename,
+            msgNum=args.num
+            )
 
 if __name__ == '__main__':
     main()
