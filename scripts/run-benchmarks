@@ -1,0 +1,35 @@
+#!/bin/bash
+
+shopt -s nullglob
+
+PROJECT_DIR="/home/shashwat/Projects/Matcha"
+BENCH="$PROJECT_DIR/bin/bin/bench-matcha"
+ITCH_DIR="$PROJECT_DIR/data/bin"
+RESULTS_DIR="$PROJECT_DIR/results"
+
+[[ -d "$ITCH_DIR" ]] || { echo "[-] ITCH_DIR missing."; exit 1; }
+mkdir -p "$RESULTS_DIR"
+
+if [[ ! -f "$BENCH" ]]; then
+    echo "[*] Benchmark binary not found. Compiling..."
+    if ! "$PROJECT_DIR/scripts/build" > /dev/null 2>&1; then
+        echo "[-] Build failed. Exiting." >&2
+        exit 1
+    fi
+fi
+
+for file in "$ITCH_DIR"/*.itch; do
+    base_file="${file##*/}"
+    filename="${base_file%.itch}"
+    result="$RESULTS_DIR/$filename.csv"
+    
+    echo "[*] Benchmarking $base_file -> $filename.csv"
+    "$BENCH" "$file" 1000000 "$result"
+    
+    if [[ $? -ne 0 ]]; then
+        echo "[-] Error in benchmarking $base_file." >&2
+        if [[ -f "$PROJECT_DIR/error.log" ]]; then
+            cat "$PROJECT_DIR/error.log" >&2
+        fi
+    fi
+done
