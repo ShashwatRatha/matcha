@@ -1,0 +1,49 @@
+#!/bin/bash
+
+shopt -s nullglob
+
+PYTHON="/bin/python3"
+PROJECT_DIR="/home/shashwat/Projects/Matcha"
+CONVERTOR="$PROJECT_DIR/bin/tools/itch-gen"
+CSV_DIR="$PROJECT_DIR/data/csv"
+BIN_DIR="$PROJECT_DIR/data/bin"
+
+mkdir -p "$CSV_DIR" "$BIN_DIR"
+
+missing_files=0
+expected_files=("cancel_heavy.csv" "cancel_light.csv" "tight_book.csv" "wide_book.csv")
+
+for file in "${expected_files[@]}"; do
+  if [[ ! -f "$CSV_DIR/$file" ]]; then
+    missing_files=$((missing_files + 1))
+  fi
+done
+
+if (( missing_files > 0 )); then
+  echo "Missing required CSV files in $CSV_DIR. Running CSV generator..."
+  $PYTHON "$PROJECT_DIR/tests/test-bench/genScenarios.py"
+fi
+
+for file in "${expected_files[@]}"; do
+  datafile="$CSV_DIR/$file"
+
+  if [[ ! -f "$datafile" ]]; then
+    echo "[-] Error: Expected file $file was not generated." >&2
+    continue
+  fi
+
+  filename="${file%.csv}"
+  binfile="$BIN_DIR/${filename}.itch"
+  errlog="/tmp/${filename}.err"
+
+  echo "Processing $file -> ${filename}.itch"
+
+  $CONVERTOR < "$datafile" > "$binfile" 2> "$errlog"
+
+  if [[ $? -ne 0 ]]; then
+    echo "[-] Error parsing $file. Showing logs:" >&2
+    cat "$errlog" >&2
+  else
+    rm -f "$errlog"
+  fi
+done

@@ -8,3 +8,8 @@ trade.log
 .cache/
 further-work.txt
 compile_commands.json
+data/
+results/
+__pycache__/
+.venv/
+venv/

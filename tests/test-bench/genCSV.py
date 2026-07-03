@@ -29,7 +29,7 @@ def getRandOrder() -> tuple | None:
         return None
     return removeOrder(random.randint(0, len(liveOrders) - 1))
 
-def generateCSV(basePrice: int = 1_000_000, slots: int = 20, filename: str = "test.csv", msgNum: int = 1_000_000) -> None:
+def generateCSV(basePrice: int = 1_000_000, slots: int = 20, filename: str = "test.csv", msgNum: int = 1_000_000, w: list[float] = weights) -> None:
     global lastAssgnORN
     with open(file=filename, mode="w", encoding="utf-8", newline="") as f:
         while msgNum > 0:
@@ -42,7 +42,7 @@ def generateCSV(basePrice: int = 1_000_000, slots: int = 20, filename: str = "te
                 if lastAssgnORN > 2 ** 60:
                     boundsCrossed = True
                     break
-                t = random.choices(msgTypes, weights=weights, k=1)[0] if liveOrders else 'A'
+                t = random.choices(msgTypes, weights=w, k=1)[0] if liveOrders else 'A'
                 msg = ""
                 if t == 'A' or t == 'F':
                     orderRN = lastAssgnORN
@@ -85,61 +85,3 @@ def generateCSV(basePrice: int = 1_000_000, slots: int = 20, filename: str = "te
             f.write(pkt)
             if boundsCrossed:
                 break
-
-def getWeights():
-    global weights
-    userInput = input("Enter weights for (A, F, X, D, U) in order (Blank input results in default weights being used):")
-    if userInput:
-        try:
-            tmp = [float(i) for i in userInput.split()]
-        except ValueError:
-            print('Improper input; using default weights.')
-            return
-
-        if len(tmp) != len(weights):
-            print('Wrong number of weights specified; using default weights')
-        else:
-            weights = tmp
-
-def main():
-    parser = argparse.ArgumentParser(
-            description="Generate CSV-file for ITCH5.0 bin-generator"
-            )
-    parser.add_argument(
-            '--bp',
-            type=int,
-            default=1000000,
-            help='Base market price for normal distribution of prices'
-            )
-    parser.add_argument(
-            '--slots',
-            type=int,
-            default=20,
-            help='Standard deviation marker for price distribution'
-            )
-    parser.add_argument(
-            '--filename',
-            type=str,
-            default='examples/book.csv',
-            help='Filename for the output csv (mention directory path if needed)'
-            )
-    parser.add_argument(
-            '--num',
-            type=int,
-            default=1_000_000,
-            help='Number of messages to create'
-            )
-
-    args = parser.parse_args()
-
-    getWeights()
-
-    generateCSV(
-            basePrice=args.bp,
-            slots=args.slots,
-            filename=args.filename,
-            msgNum=args.num
-            )
-
-if __name__ == '__main__':
-    main()
