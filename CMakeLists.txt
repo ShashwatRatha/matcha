@@ -16,7 +16,7 @@ add_library(
 )
 target_include_directories(
   matcha-core PRIVATE
-  include
+  "./include/lib"
 )
 
 add_executable(
@@ -25,7 +25,7 @@ add_executable(
 )
 target_include_directories(
   matcha PRIVATE
-  include
+  "./include/lib/"
 )
 target_link_libraries(matcha matcha-core)
 
@@ -35,6 +35,6 @@ add_executable(
 )
 target_include_directories(
   bench-matcha PRIVATE
-  include
+  "./include/lib/"
 )
 target_link_libraries(bench-matcha matcha-core)

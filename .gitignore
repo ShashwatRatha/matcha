@@ -2,8 +2,10 @@ bin/
 build/
 *.o
 *.out
+*.csv
+examples/*.csv
 trade.log
-error.log
+**/error.log
 .cache/
 further-work.txt
 compile_commands.json

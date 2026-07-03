@@ -86,6 +86,21 @@ def generateCSV(basePrice: int = 1_000_000, slots: int = 20, filename: str = "te
             if boundsCrossed:
                 break
 
+def getWeights():
+    global weights
+    userInput = input("Enter weights for (A, F, X, D, U) in order (Blank input results in default weights being used):")
+    if userInput:
+        try:
+            tmp = [float(i) for i in userInput.split()]
+        except ValueError:
+            print('Improper input; using default weights.')
+            return
+
+        if len(tmp) != len(weights):
+            print('Wrong number of weights specified; using default weights')
+        else:
+            weights = tmp
+
 def main():
     parser = argparse.ArgumentParser(
             description="Generate CSV-file for ITCH5.0 bin-generator"
@@ -116,6 +131,9 @@ def main():
             )
 
     args = parser.parse_args()
+
+    getWeights()
+
     generateCSV(
             basePrice=args.bp,
             slots=args.slots,
