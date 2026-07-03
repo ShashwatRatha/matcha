@@ -2,8 +2,7 @@ bin/
 build/
 *.o
 *.out
-*.csv
-examples/*.csv
+**/*.csv
 trade.log
 **/error.log
 .cache/
