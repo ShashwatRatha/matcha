@@ -25,8 +25,6 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  std::string path = (argc >= 4) ? argv[3] : "bench-results.csv";
-
   MappedFile inputBinFile(argv[1]);
   if (!inputBinFile.isOpen()) {
     std::cerr << "Cannot open input ITCH binary. Exiting...\n";
@@ -37,8 +35,8 @@ int main(int argc, char *argv[]) {
 
   uint32_t basePrice = std::stoul(argv[2]);
   OrderBook book(basePrice); book.printLogs(false);
-  int warmupMsg = 20000, remainingMsg = 0;
 
+  int warmupMsg = 20000, remainingMsg = 0;
   while (reader.cursor < reader.end) {
     auto header = readUDPHdr(reader);
     remainingMsg = header.msgCnt;
@@ -52,13 +50,14 @@ int main(int argc, char *argv[]) {
   if (reader.cursor >= reader.end) {
     std::cerr
       << "Not enough messages in input file for benchmarking. (Min: 20K)\n";
-    return 4;
+    return 3;
   }
 
+  std::string path = (argc == 4) ? argv[3] : "bench-results.csv";
   std::ofstream outFile(path);
   if (!outFile.is_open()) {
     std::cerr << "Cannot open " << path << ". Exiting...\n";
-    return 3;
+    return 4;
   }
 
   auto timeLog = [&book, &outFile](const ITCHMsg &msg) {

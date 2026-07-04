@@ -8,14 +8,14 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/lib")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/lib")
 
 add_library(
-  matcha-core STATIC
+  libmatcha STATIC
   "./src/lib/order-book.cpp"
   "./src/lib/memManage.cpp"
   "./src/lib/ladder.cpp"
   "./src/lib/parser.cpp"
 )
 target_include_directories(
-  matcha-core PRIVATE
+  libmatcha PRIVATE
   "./include/lib"
 )
 
@@ -27,7 +27,7 @@ target_include_directories(
   matcha PRIVATE
   "./include/lib/"
 )
-target_link_libraries(matcha matcha-core)
+target_link_libraries(matcha libmatcha)
 
 add_executable(
   bench-matcha
@@ -39,4 +39,4 @@ target_include_directories(
   "./include/lib/"
   "./bench/include/"
 )
-target_link_libraries(bench-matcha matcha-core)
+target_link_libraries(bench-matcha libmatcha)

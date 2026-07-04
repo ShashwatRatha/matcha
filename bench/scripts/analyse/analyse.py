@@ -1,6 +1,12 @@
-# analyze.py
+# /// script
+# dependencies = [
+#   "pandas",
+#   "matplotlib",
+# ]
+# ///
+
 """
-Usage: uv run analyze.py <results.csv> [output-dir]
+Usage: uv run analyse.py <results.csv> [output-dir]
 Reads a benchmark results CSV (columns: msg_type,latency_ns) and produces
 per-type + cumulative percentile summaries and histogram plots.
 """
@@ -73,7 +79,10 @@ def main():
     summary = summarize(df)
 
     print(summary.to_string())
-    summary.to_csv(out_dir / "summary.csv")
+    summary.to_csv(out_dir / "summary.csv")# quick check in analyze.py or a scratch script
+    outliers = df[(df["msg_type"] == "A") & (df["latency_ns"] > 100_000)]
+    print(len(outliers), "outlier Adds out of", len(df[df["msg_type"]=="A"]))
+    print(outliers["latency_ns"].describe())
 
     plot_histograms(df, out_dir)
     plot_percentile_bar(summary, out_dir)

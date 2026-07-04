@@ -28,7 +28,7 @@ def main():
         generateCSV(
             basePrice=BASE_PRICE,
             slots=s,
-            filename=f"data/csv/{name}.csv",
+            filename=f"bench/data/csv/{name}.csv",
             msgNum=MSG_COUNT,
             w=w
         )

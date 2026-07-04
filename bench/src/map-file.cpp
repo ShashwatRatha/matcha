@@ -41,7 +41,7 @@ void MappedFile::openMapFile(const char *path) {
     return;
   }
 
-  void *data = mmap(nullptr, st.st_size, PROT_READ, 0, fd, 0);
+  void *data = mmap(nullptr, st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
   if (data == static_cast<void *>(MAP_FAILED)) {
     mIsOpen = false;
     return;
