@@ -32,6 +32,7 @@ target_link_libraries(matcha matcha-core)
 add_executable(
   bench-matcha
   "./bench/src/main.cpp"
+  "./bench/src/map-file.cpp"
 )
 target_include_directories(
   bench-matcha PRIVATE

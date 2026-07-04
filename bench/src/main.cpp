@@ -12,6 +12,7 @@
 #include <string>
 
 #include "itch-structs.hpp"
+#include "map-file.h"
 #include "order-book.hpp"
 #include "parser.hpp"
 
@@ -24,35 +25,23 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  auto fd = open(argv[1], O_RDONLY);
-  if (fd < 0) {
-    std::cerr << "ERROR: Could not open input data file: " << argv[1] << "\n";
-    return 2;
-  }
-
-  struct stat buf;
-  fstat(fd, &buf);
-
-  auto data = static_cast<const uint8_t *>(
-      mmap(nullptr, buf.st_size, PROT_READ, MAP_PRIVATE, fd, 0));
-  close(fd);
-
-  if (data == MAP_FAILED) {
-    std::cerr << "Failed to map input file\n";
-    return 3;
-  }
-
   uint32_t basePrice = std::stoul(argv[2]);
+  std::string path = (argc >= 4) ? argv[3] : "bench-results.csv";
+
+  MappedFile inputBinFile(argv[1]);
+  if (!inputBinFile.isOpen()) {
+    std::cerr << "Cannot open input ITCH binary. Exiting...\n";
+    return 1;
+  }
+
   OrderBook book(basePrice);
   book.logTrades(false);
-  BufReader reader(data, buf.st_size);
-
-  std::string path = (argc >= 4) ? argv[3] : "bench-results.csv";
+  BufReader reader(inputBinFile.getFP(), inputBinFile.getFileLen());
 
   std::ofstream outFile(path);
   if (!outFile.is_open()) {
-    std::cerr << "Could not open output csv. Exiting...\n";
-    return 4;
+    std::cerr << "Cannot open " << path << ". Exiting...\n";
+    return 2;
   }
 
   int warmupMsg = 20000, remainingMsg = 0;
@@ -70,7 +59,7 @@ int main(int argc, char *argv[]) {
   if (reader.cursor >= reader.end) {
     std::cerr
         << "Not enough messages in input file for benchmarking. (Min: 20K)\n";
-    return 5;
+    return 3;
   }
 
   auto timeLog = [&](const ITCHMsg &msg) {
@@ -90,6 +79,4 @@ int main(int argc, char *argv[]) {
     auto header = readUDPHdr(reader);
     while (header.msgCnt--) timeLog(getMsg(reader));
   }
-
-  munmap((void *)data, buf.st_size);
 }
