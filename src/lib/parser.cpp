@@ -79,9 +79,10 @@ void handleMsgs(const char *path, OrderBook &book) {
   }
 
   BufReader reader(data, buf.st_size);
-  auto header = readUDPHdr(reader);
-
-  while (header.msgCnt--) book.consumeMsg(getMsg(reader));
+  while (reader.cursor < reader.end) {
+    auto header = readUDPHdr(reader);
+    while (header.msgCnt--) book.consumeMsg(getMsg(reader));
+  }
 
   munmap((void *)data, buf.st_size);
 }

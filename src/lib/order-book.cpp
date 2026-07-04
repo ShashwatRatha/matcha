@@ -7,6 +7,7 @@
 #include <variant>
 
 #include "constants.hpp"
+#include "errors.hpp"
 #include "itch-structs.hpp"
 #include "ladder.hpp"
 #include "levels.hpp"
@@ -18,15 +19,19 @@ OrderBook::OrderBook(uint32_t base)
       mBuys(Side::BUY, base),
       mIDtoOffsets(){};
 
+bool logShit = true;
 static uint32_t tradeIdx = 0;
 
 static void logTrade(const TradeEvent& trade) {
-  std::cout << "Trade " << ++tradeIdx << ":\n"
-            << "Buy OrderId: " << trade.bidOrderID << "\n"
-            << "Ask OrderID: " << trade.askOrderID << "\n"
-            << "Price: " << trade.matchPrice << "\n"
-            << "Quantity: " << trade.matchQty << "\n\n";
+  if (logShit)
+    std::cout << "Trade " << ++tradeIdx << ":\n"
+              << "Buy OrderId: " << trade.bidOrderID << "\n"
+              << "Ask OrderID: " << trade.askOrderID << "\n"
+              << "Price: " << trade.matchPrice << "\n"
+              << "Quantity: " << trade.matchQty << "\n\n";
 }
+
+void OrderBook::printLogs(bool yes) { logShit = yes; }
 
 // struct to allow proper symbol resolution adhering to polymorphism
 template <typename... Ts>
@@ -42,7 +47,7 @@ void OrderBook::consumeMsg(const ITCHMsg& msg) {
   std::visit(
       overloaded{
           [](const ITCHStructs::NullTp& msg) {
-            std::cerr << "Invalid msg type.\n";
+            emitError("Invalid msg type.");
           },
           [this](const ITCHStructs::AddOrder& msg) { handleAdd(msg); },
           [this](const ITCHStructs::AddOrderMPID& msg) { handleAdd(msg); },
@@ -67,28 +72,28 @@ void OrderBook::handleAdd(const ITCHStructs::AddOrder& msg) {
   auto orderRefNum = bs64(msg.orderRefNum);
 
   if (mIDtoOffsets.find(orderRefNum) != mIDtoOffsets.end()) {
-    std::cerr << "Tried to add existing order to book (Ref Num: " << orderRefNum
-              << ")\n";
+    emitError("Tried to add existing order to book (Ref Num: ", orderRefNum,
+              ")");
     return;
   }
 
   if (shares == 0) {
-    std::cerr << "Cannot add order with 0 shares (MsgTrackNum: #"
-              << bs16(msg.trackNum) << ")\n";
+    emitError("Cannot add order with 0 shares (MsgTrackNum: #",
+              bs16(msg.trackNum), ")");
     return;
   }
 
   if (price % TICK_SIZE != 0) {
-    std::cerr << "Attempted AddOrder (Ref Num: " << orderRefNum
-              << ") has price " << price
-              << " which is not tick-aligned. Skipping add for this order.\n";
+    emitError("Attempted AddOrder (Ref Num: ", orderRefNum, ") has price ",
+              price,
+              " which is not tick-aligned. Skipping add for this order.");
     return;
   }
 
   auto arenaIdx = mMem.allocateOrder();
   if (arenaIdx >= INVALID_IDX) {
-    std::cerr << "OrderBook arena is full; cannot allocate order with Ref Num: "
-              << orderRefNum << "\n";
+    emitError("OrderBook arena is full; cannot allocate order with Ref Num: ",
+              orderRefNum);
     return;
   }
 
@@ -107,7 +112,7 @@ void OrderBook::handleAdd(const ITCHStructs::AddOrder& msg) {
     else if (order->orderQueue == 'S')
       emplaced = mSells.emplaceOrder(arenaIdx, mMem);
     else
-      std::cerr << "Invalid queue ID: " << order->orderQueue << "\n";
+      emitError("Invalid queue ID: ", order->orderQueue);
 
     if (!emplaced) {
       mMem.freeOrder(arenaIdx);
@@ -124,8 +129,7 @@ void OrderBook::handleCancel(const ITCHStructs::OrderCancelMsg& msg) {
   auto shares = bs32(msg.cancelShares);
 
   if (mIDtoOffsets.find(orderRefNum) == mIDtoOffsets.end()) {
-    std::cerr << "Tried to cancel non-existing order. Ref Num: " << orderRefNum
-              << "\n";
+    emitError("Tried to cancel non-existing order. Ref Num: ", orderRefNum);
     return;
   }
 
@@ -134,8 +138,8 @@ void OrderBook::handleCancel(const ITCHStructs::OrderCancelMsg& msg) {
 
   if (order->orderShares <= shares) {
     if (order->orderShares < shares)
-      std::cerr << "Order #" << orderRefNum << " does not have " << shares
-                << " shares. Zeroing out the shares and removing the order.\n";
+      emitError("Order #", orderRefNum, " does not have ", shares,
+                " shares. Zeroing out the shares and removing the order.");
     order->orderShares = 0;
 
     bool removed = (order->orderQueue == 'B')
@@ -155,8 +159,8 @@ void OrderBook::handleCancel(const ITCHStructs::OrderCancelMsg& msg) {
 void OrderBook::handleDlt(const ITCHStructs::OrderDltMsg& msg) {
   auto orderRefNum = bs64(msg.orderRefNum);
   if (mIDtoOffsets.find(orderRefNum) == mIDtoOffsets.end()) {
-    std::cerr << "Tried to delete a non-existing order (Ref Num: "
-              << orderRefNum << ")\n";
+    emitError("Tried to delete a non-existing order (Ref Num: ", orderRefNum,
+              ")");
     return;
   }
 
@@ -176,7 +180,7 @@ void OrderBook::handleReplace(const ITCHStructs::OrderReplaceMsg& msg) {
   auto orgORN = bs64(msg.orgORN);
 
   if (mIDtoOffsets.find(orgORN) == mIDtoOffsets.end()) {
-    std::cerr << "Tried to replace non-existing order #" << orgORN << "\n";
+    emitError("Tried to replace non-existing order #", orgORN);
     return;
   }
 

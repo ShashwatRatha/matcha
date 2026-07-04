@@ -1,0 +1,27 @@
+#!/bin/bash
+
+set -euo pipefail
+
+PROJECT_DIR="$HOME/Projects/Matcha"
+ANALYSE_DIR="$PROJECT_DIR/bench/scripts/analyse"
+RESULTS_DIR="$PROJECT_DIR/bench/results"
+
+ANALYSE_SCRIPT="$ANALYSE_DIR/analyse.py"
+
+shopt -s nullglob
+csv_files=("$RESULTS_DIR/bench"/*.csv)
+
+if [ ${#csv_files[@]} -eq 0 ]; then
+  echo "[-] No CSV files found in $RESULTS_DIR/bench/" >&2
+  exit 1
+fi
+
+for file in "${csv_files[@]}"; do
+  filename=$(basename "$file" .csv)
+  plots_dir="$RESULTS_DIR/plots/$filename"
+  
+  mkdir -p "$plots_dir"
+  echo "Running analysis for $filename..."
+
+  uv run --with pandas --with matplotlib "$ANALYSE_SCRIPT" "$file" "$plots_dir"
+done

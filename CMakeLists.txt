@@ -2,15 +2,41 @@ cmake_minimum_required(VERSION 3.15)
 project(Matcha LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin")
 
-file(GLOB SOURCES "src/*.cpp")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/bin")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/lib")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/lib")
+
+add_library(
+  libmatcha STATIC
+  "./src/lib/order-book.cpp"
+  "./src/lib/memManage.cpp"
+  "./src/lib/ladder.cpp"
+  "./src/lib/parser.cpp"
+)
+target_include_directories(
+  libmatcha PRIVATE
+  "./include/lib"
+)
+
 add_executable(
   matcha
-  ${SOURCES}
+  "./src/main.cpp"
 )
-
 target_include_directories(
   matcha PRIVATE
-  include
+  "./include/lib/"
 )
+target_link_libraries(matcha libmatcha)
+
+add_executable(
+  bench-matcha
+  "./bench/src/main.cpp"
+  "./bench/src/map-file.cpp"
+)
+target_include_directories(
+  bench-matcha PRIVATE
+  "./include/lib/"
+  "./bench/include/"
+)
+target_link_libraries(bench-matcha libmatcha)

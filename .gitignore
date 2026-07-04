@@ -2,8 +2,12 @@ bin/
 build/
 *.o
 *.out
-trade.log
-error.log
+**/*.csv
+**/trade.log
+**/error.log
 .cache/
 further-work.txt
 compile_commands.json
+data/
+results/
+__pycache__/

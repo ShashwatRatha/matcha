@@ -42,4 +42,5 @@ class OrderBook {
   OrderBook& operator=(const OrderBook&) = delete;
 
   void consumeMsg(const ITCHMsg&);
+  void printLogs(bool yes = true);
 };
