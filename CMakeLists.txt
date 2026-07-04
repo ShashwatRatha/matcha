@@ -31,10 +31,11 @@ target_link_libraries(matcha matcha-core)
 
 add_executable(
   bench-matcha
-  "./src/bench/main.cpp"
+  "./bench/src/main.cpp"
 )
 target_include_directories(
   bench-matcha PRIVATE
   "./include/lib/"
+  "./bench/include/"
 )
 target_link_libraries(bench-matcha matcha-core)
