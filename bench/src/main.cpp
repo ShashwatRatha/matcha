@@ -25,25 +25,18 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  uint32_t basePrice = std::stoul(argv[2]);
   std::string path = (argc >= 4) ? argv[3] : "bench-results.csv";
 
   MappedFile inputBinFile(argv[1]);
   if (!inputBinFile.isOpen()) {
     std::cerr << "Cannot open input ITCH binary. Exiting...\n";
-    return 1;
-  }
-
-  OrderBook book(basePrice);
-  book.logTrades(false);
-  BufReader reader(inputBinFile.getFP(), inputBinFile.getFileLen());
-
-  std::ofstream outFile(path);
-  if (!outFile.is_open()) {
-    std::cerr << "Cannot open " << path << ". Exiting...\n";
     return 2;
   }
 
+  BufReader reader(inputBinFile.getFP(), inputBinFile.getFileLen());
+
+  uint32_t basePrice = std::stoul(argv[2]);
+  OrderBook book(basePrice); book.printLogs(false);
   int warmupMsg = 20000, remainingMsg = 0;
 
   while (reader.cursor < reader.end) {
@@ -58,19 +51,24 @@ int main(int argc, char *argv[]) {
 
   if (reader.cursor >= reader.end) {
     std::cerr
-        << "Not enough messages in input file for benchmarking. (Min: 20K)\n";
+      << "Not enough messages in input file for benchmarking. (Min: 20K)\n";
+    return 4;
+  }
+
+  std::ofstream outFile(path);
+  if (!outFile.is_open()) {
+    std::cerr << "Cannot open " << path << ". Exiting...\n";
     return 3;
   }
 
-  auto timeLog = [&](const ITCHMsg &msg) {
-    auto type = types[msg.index()];
+  auto timeLog = [&book, &outFile](const ITCHMsg &msg) {
     auto start = std::chrono::steady_clock::now();
     book.consumeMsg(msg);
     auto end = std::chrono::steady_clock::now();
     auto duration =
-        std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
+      std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
 
-    outFile << type << "," << duration.count() << "\n";
+    outFile << types[msg.index()] << "," << duration.count() << "\n";
   };
 
   while (reader.cursor < reader.end && remainingMsg--) timeLog(getMsg(reader));

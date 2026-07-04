@@ -2,9 +2,9 @@
 
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 
 #include "constants.hpp"
+#include "errors.hpp"
 #include "levels.hpp"
 #include "memManage.hpp"
 
@@ -35,7 +35,7 @@ bool PriceLadder::emplaceOrder(uint32_t ndx, MemManager& mem) {
   int32_t price = order->orderPrice;
   auto slot = priceIdx(price, mBasePrice);
   if (slot < 0 || slot > 2 * HALF_WIDTH) {
-    std::cerr << "Price " << price << " does not fit in ladder.\n";
+    emitError("Price ", price, " does not fit in ladder.");
     return false;
   }
   auto& level = mLadder[slot];
@@ -72,9 +72,7 @@ bool PriceLadder::removeOrder(uint32_t ndx, MemManager& mem) {
   int32_t price = order->orderPrice;
   auto slot = priceIdx(price, mBasePrice);
   if (slot < 0 || slot > 2 * HALF_WIDTH) {
-    std::cerr << "DEBUG slot=" << slot << " price=" << price
-              << " base=" << mBasePrice << "\n";
-    std::cerr << "Price " << price << " does not fit in ladder\n";
+    emitError("Price ", price, " does not fit in ladder");
     return false;
   }
   auto& level = mLadder[slot];
