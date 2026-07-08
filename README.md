@@ -81,7 +81,7 @@ msgType, stockLocate, trackNum, timestamp, orderRefNum (old for replace orders),
 ```
 
 Each line in the CSV must have 11 fields/10 commas, and null fields must remain blank (whitespace is not treated as blank).
-Also, while making the binary file using **itch-gen**, you will be prompted to enter the number of messages in your CSV file. If you wish to skip entering the number by yourself, then keep that number as the first line of your CSV file and enter -1 in the prompt.
+Also, while making the binary file using **itch-gen**, keep in mind the tool expects the number of messages in a packet to be as the first line of the packet, followed by the lines describing the individual messages. Upon completion of a packet, the tool looks for another packet in the same format, else it expects end of file.
 
 You will be prompted to enter a base price. Set this as close to the median price of your input data as possible — the price ladder is bounded to `HALF_WIDTH = 10000` ticks on either side of the base.
 

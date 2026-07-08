@@ -14,10 +14,8 @@
 #include "orders.hpp"
 
 OrderBook::OrderBook(uint32_t base)
-    : mMem(),
-      mSells(Side::SELL, base),
-      mBuys(Side::BUY, base),
-      mIDtoOffsets(){};
+    : mMem(), mSells(Side::SELL, base), mBuys(Side::BUY, base), mIDtoOffsets() {
+      };
 
 bool logShit = true;
 static uint32_t tradeIdx = 0;
