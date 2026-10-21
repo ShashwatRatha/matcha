@@ -5,6 +5,7 @@ build/
 **/*.csv
 **/trade.log
 **/error.log
+*perf*
 .cache/
 further-work.txt
 compile_commands.json
