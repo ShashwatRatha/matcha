@@ -3,7 +3,7 @@
 shopt -s nullglob
 
 PYTHON="/bin/python3"
-PROJECT_DIR="/home/shashwat/Projects/Matcha"
+PROJECT_DIR="/home/shashwat/Projects/matcha"
 CONVERTOR="$PROJECT_DIR/bin/tools/itch-gen"
 CSV_DIR="$PROJECT_DIR/bench/data/csv"
 BIN_DIR="$PROJECT_DIR/bench/data/bin"

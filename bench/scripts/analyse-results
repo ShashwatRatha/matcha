@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-PROJECT_DIR="$HOME/Projects/Matcha"
+PROJECT_DIR="$HOME/Projects/matcha"
 ANALYSE_DIR="$PROJECT_DIR/bench/scripts/analyse"
 RESULTS_DIR="$PROJECT_DIR/bench/results"
 

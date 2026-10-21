@@ -4,7 +4,7 @@ set -euo pipefail
 
 shopt -s nullglob
 
-PROJECT_DIR="/home/shashwat/Projects/Matcha"
+PROJECT_DIR="."
 BENCH="$PROJECT_DIR/bin/bin/bench-matcha"
 BENCH_DIR="$PROJECT_DIR/bench"
 ITCH_DIR="$BENCH_DIR/data/bin"
