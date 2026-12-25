@@ -14,7 +14,7 @@ static inline constexpr auto priceIdx = [](uint32_t p1, uint32_t p2) {
 };
 
 PriceLadder::PriceLadder(Side s, uint32_t base)
-    : mType(s), mBasePrice(base), mBestPrice(INVALID_IDX) {
+    : mType(s), mBasePrice(base - base % TICK_SIZE), mBestPrice(INVALID_IDX) {
   mLadder = new PriceLevel[2 * HALF_WIDTH + 1];
 }
 
