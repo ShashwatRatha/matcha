@@ -69,7 +69,7 @@ void OrderBook::handleAdd(const ITCHStructs::AddOrder& msg) {
   auto price = bs32(msg.price);
   auto orderRefNum = bs64(msg.orderRefNum);
 
-  if (mIDtoOffsets.find(orderRefNum) != mIDtoOffsets.end()) {
+  if (mIDtoOffsets.contains(orderRefNum)) {
     emitError("Tried to add existing order to book (Ref Num: ", orderRefNum,
               ")");
     return;
@@ -116,7 +116,7 @@ void OrderBook::handleAdd(const ITCHStructs::AddOrder& msg) {
       mMem.freeOrder(arenaIdx);
       return;
     }
-    mIDtoOffsets[order->orderRefNum] = arenaIdx;
+    mIDtoOffsets.insert(order->orderRefNum, arenaIdx);
   } else {
     mMem.freeOrder(arenaIdx);
   }
@@ -126,7 +126,7 @@ void OrderBook::handleCancel(const ITCHStructs::OrderCancelMsg& msg) {
   auto orderRefNum = bs64(msg.orderRefNum);
   auto shares = bs32(msg.cancelShares);
 
-  if (mIDtoOffsets.find(orderRefNum) == mIDtoOffsets.end()) {
+  if (!mIDtoOffsets.contains(orderRefNum)) {
     emitError("Tried to cancel non-existing order. Ref Num: ", orderRefNum);
     return;
   }
@@ -161,7 +161,7 @@ void OrderBook::handleCancel(const ITCHStructs::OrderCancelMsg& msg) {
 
 void OrderBook::handleDlt(const ITCHStructs::OrderDltMsg& msg) {
   auto orderRefNum = bs64(msg.orderRefNum);
-  if (mIDtoOffsets.find(orderRefNum) == mIDtoOffsets.end()) {
+  if (!mIDtoOffsets.contains(orderRefNum)) {
     emitError("Tried to delete a non-existing order (Ref Num: ", orderRefNum,
               ")");
     return;
@@ -182,7 +182,7 @@ void OrderBook::handleDlt(const ITCHStructs::OrderDltMsg& msg) {
 void OrderBook::handleReplace(const ITCHStructs::OrderReplaceMsg& msg) {
   auto orgORN = bs64(msg.orgORN);
 
-  if (mIDtoOffsets.find(orgORN) == mIDtoOffsets.end()) {
+  if (!mIDtoOffsets.contains(orgORN)) {
     emitError("Tried to replace non-existing order #", orgORN);
     return;
   }

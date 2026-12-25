@@ -1,10 +1,10 @@
 #pragma once
 
 #include <cstdint>
-#include <unordered_map>
 
 #include "itch-structs.hpp"
 #include "ladder.hpp"
+#include "map.hpp"
 #include "memManage.hpp"
 #include "orders.hpp"
 
@@ -21,7 +21,7 @@ class OrderBook {
   MemManager mMem;
   PriceLadder mSells;
   PriceLadder mBuys;
-  std::unordered_map<uint64_t, uint32_t> mIDtoOffsets;
+  matcha::map mIDtoOffsets;
 
   // @handlers
   void handleAdd(const ITCHStructs::AddOrder& msg);

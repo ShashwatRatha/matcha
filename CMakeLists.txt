@@ -17,6 +17,7 @@ add_library(
   "./src/lib/memManage.cpp"
   "./src/lib/ladder.cpp"
   "./src/lib/parser.cpp"
+  "./src/lib/map.cpp"
 )
 target_include_directories(
   libmatcha PRIVATE
