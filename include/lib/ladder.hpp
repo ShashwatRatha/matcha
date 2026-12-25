@@ -24,6 +24,8 @@ class PriceLadder {
   bool isEmpty() const;
 
   PriceLevel& bestLevel();
+  bool addShares(uint32_t price, uint32_t shares);
+  bool reduceShares(uint32_t price, uint32_t shares);
   bool emplaceOrder(uint32_t ndx, MemManager& mem);
   bool removeOrder(uint32_t ndx, MemManager& mem);
 };

@@ -152,6 +152,11 @@ void OrderBook::handleCancel(const ITCHStructs::OrderCancelMsg& msg) {
   }
 
   order->orderShares -= shares;
+  // in case of partial cancels, we explicitly need to reduce
+  // the shares in the associated level as well
+  auto status = (order->orderQueue == 'B')
+    ? mBuys.reduceShares(order->orderPrice, shares)
+    : mSells.reduceShares(order->orderPrice, shares);
 }
 
 void OrderBook::handleDlt(const ITCHStructs::OrderDltMsg& msg) {

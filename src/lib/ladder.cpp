@@ -8,7 +8,7 @@
 #include "levels.hpp"
 #include "memManage.hpp"
 
-static inline constexpr auto priceIdx = [](uint32_t p1, uint32_t p2) {
+static inline constexpr auto priceToIdx = [](uint32_t p1, uint32_t p2) {
   return ((int32_t(p1) - int32_t(p2)) / int32_t(TICK_SIZE) +
           int32_t(HALF_WIDTH));
 };
@@ -26,14 +26,48 @@ uint32_t PriceLadder::bestPrice() const { return mBestPrice; }
 bool PriceLadder::isEmpty() const { return mBestPrice == INVALID_IDX; }
 
 PriceLevel& PriceLadder::bestLevel() {
-  return mLadder[priceIdx(mBestPrice, mBasePrice)];
+  return mLadder[priceToIdx(mBestPrice, mBasePrice)];
+}
+
+bool PriceLadder::addShares(uint32_t price, uint32_t shares) {
+  auto slot = priceToIdx(price, mBasePrice);
+  if (slot < 0 || slot > 2 * HALF_WIDTH) {
+    emitError("Price ", price, " does not fit in ladder.");
+    return false;
+  }
+
+  auto& level = mLadder[slot];
+  if (level.totalShares > UINT32_MAX - shares) {
+    emitError("Can not add ", shares, " shares to ", (mType == Side::BUY ? "Buy" : "Sell"), "queue ", price, " price level as it will cause overflow. Level currently holds ", level.totalShares, " shares.");
+    return false;
+  }
+
+  level.totalShares += shares;
+  return true;
+}
+
+bool PriceLadder::reduceShares(uint32_t price, uint32_t shares) {
+  auto slot = priceToIdx(price, mBasePrice);
+  if (slot < 0 || slot > 2 * HALF_WIDTH) {
+    emitError("Price ", price, " does not fit in ladder.");
+    return false;
+  }
+
+  auto& level = mLadder[slot];
+  if (level.totalShares < shares) {
+    emitError("Can not remove ", shares, " shares from ", (mType == Side::BUY ? "Buy" : "Sell"), "queue ", price, " price level as it will cause underflow. Level currently holds ", level.totalShares, " shares.");
+    return false;
+  }
+
+  level.totalShares -= shares;
+  return true;
 }
 
 bool PriceLadder::emplaceOrder(uint32_t ndx, MemManager& mem) {
   auto order = mem.getOrder(ndx);
   if (!order) return false;
   int32_t price = order->orderPrice;
-  auto slot = priceIdx(price, mBasePrice);
+  auto slot = priceToIdx(price, mBasePrice);
   if (slot < 0 || slot > 2 * HALF_WIDTH) {
     emitError("Price ", price, " does not fit in ladder.");
     return false;
@@ -70,7 +104,7 @@ bool PriceLadder::removeOrder(uint32_t ndx, MemManager& mem) {
   auto order = mem.getOrder(ndx);
   if (!order) return false;
   int32_t price = order->orderPrice;
-  auto slot = priceIdx(price, mBasePrice);
+  auto slot = priceToIdx(price, mBasePrice);
   if (slot < 0 || slot > 2 * HALF_WIDTH) {
     emitError("Price ", price, " does not fit in ladder");
     return false;
@@ -103,7 +137,7 @@ bool PriceLadder::removeOrder(uint32_t ndx, MemManager& mem) {
   // best price updation
   if (!isEmpty() && bestLevel().isEmpty()) {
     if (mType == Side::SELL) {
-      int32_t saved = priceIdx(mBestPrice, mBasePrice);
+      int32_t saved = priceToIdx(mBestPrice, mBasePrice);
       mBestPrice = INVALID_IDX;
       for (int32_t p = saved; p <= 2 * HALF_WIDTH; p++)
         if (!mLadder[p].isEmpty()) {
@@ -113,7 +147,7 @@ bool PriceLadder::removeOrder(uint32_t ndx, MemManager& mem) {
     }
 
     if (mType == Side::BUY) {
-      int32_t saved = priceIdx(mBestPrice, mBasePrice);
+      int32_t saved = priceToIdx(mBestPrice, mBasePrice);
       mBestPrice = INVALID_IDX;
       for (int32_t p = saved; p >= 0; p--)
         if (!mLadder[p].isEmpty()) {
