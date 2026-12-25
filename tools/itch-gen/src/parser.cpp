@@ -2,7 +2,6 @@
 
 #include <cctype>
 #include <cstdint>
-#include <cstring>
 
 inline bool isValidMsgType(const char c) {
   return (c == 'A' || c == 'S' || c == 'F' || c == 'X' ||
@@ -10,9 +9,7 @@ inline bool isValidMsgType(const char c) {
 }
 
 inline uint16_t bs16(const uint16_t p) { return __builtin_bswap16(p); }
-
 inline uint32_t bs32(const uint32_t p) { return __builtin_bswap32(p); }
-
 inline uint64_t bs64(const uint64_t p) { return __builtin_bswap64(p); }
 
 // CSV Lines Format:
