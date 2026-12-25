@@ -1,124 +1,98 @@
-# Matcha
+# matcha
 
-A deterministic C++ limit order book matching engine built for low-latency execution. Matcha parses NASDAQ ITCH 5.0 binary data, maintains a price-time priority order book, and logs all matched trades.
+A single-instrument limit order book and price-time priority matching engine in C++17.
 
----
+matcha takes order messages in NASDAQ ITCH 5.0 layouts, framed in MoldUDP64 packets, matches them and logs the trades.
 
-## How It Works
+**What this is not:** an ITCH feed handler. A real ITCH feed is the output of an exchange's matching engine, and a consumer rebuilds the book from it. Here the ITCH layouts serve as a synthetic order-entry protocol, so execution messages (`E`, `C`) are not supported.
 
-### Memory Arena
+## Supported messages
 
-Matcha allocates its entire memory footprint at startup — no heap allocations occur on the hot path. Orders live inside a fixed-capacity contiguous array, with a free list tracking available slots. Allocation and deallocation are both O(1).
+| Type | Meaning |
+|------|---------|
+| `A` | Add order |
+| `F` | Add order with attribution (MPID) |
+| `X` | Partial cancel |
+| `D` | Delete |
+| `U` | Replace |
+| `S` | System event |
 
-### Price Ladder
+Other types are skipped using the message length prefix. A known type with the wrong length is rejected. A truncated message ends parsing of the input.
 
-Price levels map directly to slots in a flat array via tick-aligned arithmetic:
+## Design
 
-```
-slot = (price - base_price) / tick_size + HALF_WIDTH
-```
+**Order arena.** Orders live in a preallocated array of 2^20 slots. Freed slots go on an index stack and are reused. Each `Order` is 32 bytes.
 
-Each price level maintains a doubly-linked FIFO queue of orders woven directly through the arena, giving true price-time priority without auxiliary containers.
+**Price ladder.** Each side is a flat array covering 10,000 ticks either side of a base price:
 
-### ITCH 5.0 Parser
+    slot = (price - base_price) / tick_size + 10000
 
-The parser mmaps the input binary file and walks it using a lightweight `BufReader`. Each MoldUDP64 packet is read, and ITCH messages are dispatched by type byte into typed structs via `memcpy`. All multi-byte fields are byte-swapped from network order on ingestion.
+The base is rounded down to a tick boundary. A tick is 100 price units ($0.01 in ITCH's four-decimal prices). Finding a level is O(1). When the best level empties, the next one is found by a linear scan.
 
-### Matching
+**Queues.** Each price level holds a doubly linked FIFO list threaded through the arena by index, so appending and unlinking are O(1).
 
-Incoming orders are matched against the opposing side before being placed on the book. Trades execute at the resting maker's price. Residual volume after matching rests on the ladder at its limit price.
+**Order ID map.** A fixed-capacity open-addressing table maps order reference numbers to arena indices. It uses Robin Hood probing, backward-shift deletion and Fibonacci hashing, with 2^21 slots and a load factor of at most 0.5.
 
-### Design Decisions
+**Matching.** An incoming order trades against the opposite side at the resting order's price. Any remainder rests on the book.
 
-- **Flat array price ladder over a tree/map.** Prices are tick-aligned and bounded (`± HALF_WIDTH` ticks from a chosen base price), so a price level's slot is a direct O(1) index computation rather than an O(log n) tree lookup. The tradeoff is a fixed, pre-allocated price horizon rather than unbounded price support.
-- **Bump allocator + free list over per-order heap allocation.** Orders are fixed-size and their lifetime is fully managed by the book, so a contiguous arena with an intrusive free list gives O(1) allocation/deallocation with no fragmentation and no allocator calls on the hot path.
-- **Replace as delete-then-add, not in-place mutation.** A `Replace` message changes both the order's reference number (a hashmap key) and often its price (a different ladder slot) — neither can be mutated in place. It also loses time priority and must be eligible to match immediately at its new price per ITCH semantics, which delete-then-add (with the add's normal `match()` call) implements correctly for free.
+**Replace** is a delete followed by an add. The order loses its time priority and may trade immediately. If the new order is rejected, the old one stays deleted.
 
----
+**Allocation.** The arena, ladders and map are allocated at startup. A test that overrides `operator new` counts zero allocations inside `consumeMsg` on all four benchmark workloads, which consist of add, cancel, delete and replace messages.
 
-## Supported Message Types
+## Build and run
 
-| Type | Description |
-|------|-------------|
-| `A`  | Add Order |
-| `F`  | Add Order with MPID |
-| `X`  | Order Cancel (partial) |
-| `D`  | Order Delete |
-| `U`  | Order Replace |
-| `S`  | System Event |
-
-All other ITCH message types are silently ignored as they have no impact on the order book.
-
----
-
-## Build and Run
-
-Requires a C++17 compiler and CMake >= 3.15.
+Needs Linux, a C++17 compiler (GCC or Clang) and CMake 3.15 or later. Run everything from the repository root.
 
 ```bash
-mkdir build bin
-chmod +x scripts/*
-./scripts/build
+scripts/build                         # Release by default
+bin/bin/matcha <input.itch>
 ```
 
-Run the engine against a binary input file:
+The program asks for a base price. Choose one near the middle of your data's price range. It writes `trade.log` and `error.log` to the current directory.
+
+## Try it
+
+`itch-gen` converts CSV to the binary format:
 
 ```bash
-bin/matcha <path_to_binary_file>
+cmake -S tools/itch-gen -B build-gen && cmake --build build-gen
+bin/tools/itch-gen < examples/test.csv > test.itch
+bin/bin/matcha test.itch              # base price: 1000000
+cat trade.log
 ```
 
-A tool for converting the supported message types from CSV format to the proper message binary format is also provided.
+The CSV has 11 fields per line, with unused fields left empty:
+
+```
+msgType,stockLocate,trackNum,timestamp,orderRefNum,newOrderRefNum,side/eventCode,shares,price,stock,attr
+```
+
+Each packet starts with a line giving its number of messages.
+
+- `examples/input.csv`: orders that rest without trading.
+- `examples/test.csv`: orders that cross and trade.
+
+## Allocation test
 
 ```bash
-cd tools/itch-gen
-../../scripts/build
-cd ../..
-bin/tools/itch-gen < path-to-your-csv > path-to-output-binary
+scripts/build
+g++ -std=c++17 -O3 -Iinclude/lib -Ibench/include \
+    tests/test-new-alloc.cpp bench/src/map-file.cpp \
+    bin/lib/liblibmatcha.a -o test-alloc
+./test-alloc <input.itch>
 ```
-The format for the input CSV file is to be as follows:
-```csv
-msgType, stockLocate, trackNum, timestamp, orderRefNum (old for replace orders), new orderRefNum (only for replace), buy-sell/event-code, shares, price, stock, attr
-```
-
-Each line in the CSV must have 11 fields/10 commas, and null fields must remain blank (whitespace is not treated as blank).
-Also, while making the binary file using **itch-gen**, keep in mind the tool expects the number of messages in a packet to be as the first line of the packet, followed by the lines describing the individual messages. Upon completion of a packet, the tool looks for another packet in the same format, else it expects end of file.
-
-You will be prompted to enter a base price. Set this as close to the median price of your input data as possible — the price ladder is bounded to `HALF_WIDTH = 10000` ticks on either side of the base.
-
-Output is written to `trade.log` and `error.log` in the working directory.
-
----
-
-## Sample Data
-
-Two sample files are provided in `examples/`:
-
-- `input.csv` — well-formed ITCH data that produces no trades (all orders rest on the book without crossing).
-- `test.csv` — data designed to produce trades, useful for verifying matching logic end to end.
-
-Pass either through your ITCH binary generator before feeding to the engine.
-
----
 
 ## Benchmarks
 
-Matcha's matching-engine hot path (`OrderBook::consumeMsg`) is benchmarked per-message-type across four synthetic order-flow scenarios (cancel-heavy, cancel-light, tight book, wide book), using a dedicated harness (`bench-matcha`) and a weighted-random ITCH scenario generator.
-
-Full methodology, scenario design, a generator-validation writeup, per-scenario latency percentile tables, and findings are in **[BENCHMARKS.md](./BENCHMARKS.md)**.
-
-Headline result: Cancel is the cheapest operation and Replace the most expensive across every scenario, consistent with the engine's design (Replace = delete + add + re-match; Cancel = lookup + unlink).
-
----
+Median time inside `consumeMsg` was 31-33 ns on three cancel-heavy workloads and 102 ns on a workload with a much larger book. Timer overhead is included and parsing is not. Method, full tables and caveats are in [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Limitations
 
-- **Single stock:** One order book per engine instance. Multi-stock routing is not implemented.
-- **Bounded price horizon:** Orders outside the ladder range are rejected. Keep your base price close to the median of your input data.
-- **No authentication or session management:** MoldUDP64 session fields are parsed but ignored.
+- One instrument per process. The stock and stock locate fields are ignored.
+- The price band is fixed. An order remainder priced outside it is dropped.
+- MoldUDP64 session and sequence numbers are not checked.
+- System event messages are printed even when logging is turned off.
 
----
+## License
 
-## Next Steps
-
-- **Generation-based arena allocator:** Replace the current bump allocator and free list with a slot generation counter to detect use-after-free and double-free at O(1) cost.
-- **CPU pinning and governor lock for benchmarking**, to eliminate the OS-scheduling-driven tail outliers noted in [BENCHMARKS.md](./BENCHMARKS.md).
+See [LICENSE](LICENSE).
