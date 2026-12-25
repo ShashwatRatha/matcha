@@ -138,7 +138,6 @@ void OrderBook::handleCancel(const ITCHStructs::OrderCancelMsg& msg) {
     if (order->orderShares < shares)
       emitError("Order #", orderRefNum, " does not have ", shares,
                 " shares. Zeroing out the shares and removing the order.");
-    order->orderShares = 0;
 
     bool removed = (order->orderQueue == 'B')
                        ? mBuys.removeOrder(arenaIdx, mMem)
