@@ -8,54 +8,84 @@
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <optional>
+#include "errors.hpp"
+#include "itch-structs.hpp"
 
 BufReader::BufReader(const uint8_t *data, uint32_t len)
     : cursor(data), end(data + len) {}
 
 template <typename T>
-T BufReader::readStruct() {
-  T msg;
-  std::memcpy(&msg, cursor, sizeof(T));
-  cursor += sizeof(T);
+ITCHMsg BufReader::readStruct(uint16_t& msgLen) {
+  if (msgLen != sizeof(T)) {
+    emitError("Stated message length does not agree with its type.");
+    return ITCHStructs::NullTp();
+  }
+
+  T msg{};
+  std::memcpy(&msg, cursor, msgLen);
   return msg;
 }
 
 ITCHMsg getMsg(BufReader &buf) {
+  if (buf.cursor >= buf.end - 2) {
+    emitError("Malformed packet.");
+    buf.cursor = buf.end;
+    return ITCHStructs::NullTp();
+  }
+
+  uint16_t msgLen{};
+  std::memcpy(&msgLen, buf.cursor, 2);
+  msgLen = bs16(msgLen);
   buf.cursor += 2;
+
+  if (msgLen == 0 || buf.cursor >= buf.end - msgLen) {
+    emitError("Malformed Packet.");
+    buf.cursor = buf.end;
+    return ITCHStructs::NullTp();
+  }
+
   ITCHMsg msg = ITCHStructs::NullTp();
   switch (*(buf.cursor)) {
     case 'A':
-      msg = buf.readStruct<ITCHStructs::AddOrder>();
+      msg = buf.readStruct<ITCHStructs::AddOrder>(msgLen);
       break;
     case 'F':
-      msg = buf.readStruct<ITCHStructs::AddOrderMPID>();
+      msg = buf.readStruct<ITCHStructs::AddOrderMPID>(msgLen);
       break;
     case 'D':
-      msg = buf.readStruct<ITCHStructs::OrderDltMsg>();
+      msg = buf.readStruct<ITCHStructs::OrderDltMsg>(msgLen);
       break;
     case 'X':
-      msg = buf.readStruct<ITCHStructs::OrderCancelMsg>();
+      msg = buf.readStruct<ITCHStructs::OrderCancelMsg>(msgLen);
       break;
     case 'U':
-      msg = buf.readStruct<ITCHStructs::OrderReplaceMsg>();
+      msg = buf.readStruct<ITCHStructs::OrderReplaceMsg>(msgLen);
       break;
     case 'S':
-      msg = buf.readStruct<ITCHStructs::SystemMsg>();
+      msg = buf.readStruct<ITCHStructs::SystemMsg>(msgLen);
       break;
     default:
-      buf.cursor++;
       break;
   }
+
+  buf.cursor += msgLen;
 
   return msg;
 }
 
-UDPHdr readUDPHdr(BufReader &buf) {
+std::optional<UDPHdr> readUDPHdr(BufReader &buf) {
+  if (buf.cursor + 20 >= buf.end) {
+    emitError("Malformed header.");
+    buf.cursor = buf.end;
+    return std::nullopt;
+  }
+
   UDPHdr hdr;
   std::memcpy(&hdr, buf.cursor, 20);
-  buf.cursor += 20;
   hdr.sessCnt = bs64(hdr.sessCnt);
   hdr.msgCnt = bs16(hdr.msgCnt);
+  buf.cursor += 20;
   return hdr;
 }
 
@@ -66,11 +96,11 @@ void handleMsgs(const char *path, OrderBook &book) {
     return;
   }
 
-  struct stat buf;
-  fstat(fd, &buf);
+  struct stat st;
+  fstat(fd, &st);
 
   auto data = static_cast<const uint8_t *>(
-      mmap(nullptr, buf.st_size, PROT_READ, MAP_PRIVATE, fd, 0));
+      mmap(nullptr, st.st_size, PROT_READ, MAP_PRIVATE, fd, 0));
   close(fd);
 
   if (data == MAP_FAILED) {
@@ -78,11 +108,15 @@ void handleMsgs(const char *path, OrderBook &book) {
     return;
   }
 
-  BufReader reader(data, buf.st_size);
+  BufReader reader(data, st.st_size);
   while (reader.cursor < reader.end) {
     auto header = readUDPHdr(reader);
-    while (header.msgCnt--) book.consumeMsg(getMsg(reader));
+    if (header.has_value()) {
+      while (header->msgCnt--) {
+        book.consumeMsg(getMsg(reader));
+      }
+    }
   }
 
-  munmap((void *)data, buf.st_size);
+  munmap((void *)data, st.st_size);
 }

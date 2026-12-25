@@ -5,7 +5,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <ostream>
@@ -39,12 +38,16 @@ int main(int argc, char *argv[]) {
   int warmupMsg = 20000, remainingMsg = 0;
   while (reader.cursor < reader.end) {
     auto header = readUDPHdr(reader);
-    remainingMsg = header.msgCnt;
-    while (remainingMsg && warmupMsg) {
-      book.consumeMsg(getMsg(reader));
-      remainingMsg--, warmupMsg--;
+    if (header.has_value()) {
+      remainingMsg = header->msgCnt;
+      while (remainingMsg && warmupMsg) {
+        book.consumeMsg(getMsg(reader));
+        remainingMsg--, warmupMsg--;
+      }
+      if (warmupMsg <= 0) break;
+    } else {
+      return -1;
     }
-    if (warmupMsg <= 0) break;
   }
 
   if (reader.cursor >= reader.end) {
@@ -74,6 +77,10 @@ int main(int argc, char *argv[]) {
 
   while (reader.cursor < reader.end) {
     auto header = readUDPHdr(reader);
-    while (header.msgCnt--) timeLog(getMsg(reader));
+    if (header.has_value()) {
+      while (header->msgCnt--) timeLog(getMsg(reader));
+    } else {
+      return -1;
+    }
   }
 }

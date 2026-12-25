@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "itch-structs.hpp"
 #include "order-book.hpp"
@@ -16,7 +17,7 @@ struct BufReader {
   const uint8_t* cursor;
 
   template <typename T>
-  T readStruct();
+  ITCHMsg readStruct(uint16_t& msgLen);
 };
 
 struct UDPHdr {
@@ -25,6 +26,6 @@ struct UDPHdr {
   uint16_t msgCnt;
 } __attribute__((packed));
 
-UDPHdr readUDPHdr(BufReader& buf);
+std::optional<UDPHdr> readUDPHdr(BufReader& buf);
 ITCHMsg getMsg(BufReader& buf);
 void handleMsgs(const char* path, OrderBook& book);
