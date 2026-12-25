@@ -28,7 +28,7 @@ ITCHMsg BufReader::readStruct(uint16_t& msgLen) {
 }
 
 ITCHMsg getMsg(BufReader &buf) {
-  if (buf.cursor >= buf.end - 2) {
+  if (buf.cursor > buf.end - 2) {
     emitError("Malformed packet.");
     buf.cursor = buf.end;
     return ITCHStructs::NullTp();
@@ -39,7 +39,7 @@ ITCHMsg getMsg(BufReader &buf) {
   msgLen = bs16(msgLen);
   buf.cursor += 2;
 
-  if (msgLen == 0 || buf.cursor >= buf.end - msgLen) {
+  if (msgLen == 0 || buf.cursor > buf.end - msgLen) {
     emitError("Malformed Packet.");
     buf.cursor = buf.end;
     return ITCHStructs::NullTp();
@@ -75,7 +75,7 @@ ITCHMsg getMsg(BufReader &buf) {
 }
 
 std::optional<UDPHdr> readUDPHdr(BufReader &buf) {
-  if (buf.cursor + 20 >= buf.end) {
+  if (buf.cursor + 20 > buf.end) {
     emitError("Malformed header.");
     buf.cursor = buf.end;
     return std::nullopt;

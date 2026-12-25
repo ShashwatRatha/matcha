@@ -6,7 +6,7 @@ with different weight/spread configs. Run this, then convert each CSV to
 .bin with your converter before benchmarking.
 """
 import random
-from .genCSV import generateCSV, refreshLive
+from genCSV import generateCSV, refreshLive
 
 SCENARIOS = {
     "cancel_heavy": dict(weights=[0.16, 0.02, 0.58, 0.14, 0.10], slots=20),
