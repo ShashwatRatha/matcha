@@ -6,12 +6,12 @@ with different weight/spread configs. Run this, then convert each CSV to
 .bin with your converter before benchmarking.
 """
 import random
-from genCSV import generateCSV, refreshLive
+from .genCSV import generateCSV, refreshLive
 
 SCENARIOS = {
     "cancel_heavy": dict(weights=[0.16, 0.02, 0.58, 0.14, 0.10], slots=20),
     "cancel_light": dict(weights=[0.35, 0.05, 0.30, 0.20, 0.10], slots=20),
-    "tight_book":   dict(weights=[0.16, 0.02, 0.58, 0.14, 0.10], slots=25),
+    "tight_book":   dict(weights=[0.16, 0.02, 0.58, 0.14, 0.10], slots=10),
     "wide_book":    dict(weights=[0.16, 0.02, 0.58, 0.14, 0.10], slots=75),
 }
 
